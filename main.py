@@ -24,7 +24,15 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 
-app = FastAPI()
+app = FastAPI(
+    title="API de Livros",
+    description="API para gerenciamento de livros",
+    version="1.0.0",
+    contact={
+        "name": "Anderson M.",
+        "email": "anderson.m@example.com"
+       }
+)
 
 meus_livros = {}
 
@@ -82,3 +90,5 @@ def delete_livro(id_livro: int):
     del meus_livros[id_livro]
 
     return {"message": "Seu livro foi deletado com sucesso!"}
+
+# Documenração Swagger: Documentar os endpoints da API
