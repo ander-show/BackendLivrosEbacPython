@@ -19,48 +19,66 @@
 # Path ou Rota são a mesma coisa
 # Query strings
 
+
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import Optional
 
 app = FastAPI()
 
 meus_livros = {}
 
+# Modelo dos livros
+class Livro(BaseModel):
+    nome_livro: str
+    autor_livro: str
+    ano_livro: int
+
+@app.get("/")
+def hello_worlde():
+    return {"Hello": "World!"}
+
+# GET - Consultar todos os livros
 @app.get("/livros")
 def get_livros():
     if not meus_livros:
-        return{"message": "Não existe nenhum livro!"}
+        return {"message": "Não existe nenhum livro!"}
     else:
-        return{"livros": meus_livros}
+        return {"livros": meus_livros}
 
-# Id do livro - nome do livro - autor do livro - ano de lançamento do livro #
+
+# POST - Adicionar um livro
 @app.post("/adiciona")
-def post_livros(id_livro: int, nome_livro: str, autor_livro: str, ano_livro: int):
+def post_livros(id_livro: int, livro: Livro):
+
     if id_livro in meus_livros:
         raise HTTPException(status_code=400, detail="Esse livro já existe, meu parceiro!")
     else:
-        meus_livros[id_livro] = {"nome_livro": nome_livro, "autor_livro": autor_livro, "ano_livro": ano_livro}
-        return {"message": "o livro foi criado com sucesso!"}
+        meus_livros[id_livro] = livro.dict()
 
+    return {"message": "O livro foi criado com sucesso!"}
+
+
+# PUT - Atualizar um livro
 @app.put("/atualiza/{id_livro}")
-def put_livros(id_livro: int, nome_livro: str, autor_livro: str, ano_livro: int):
-    livro = meus_livros.get(id_livro)
-    if not livro:
+def put_livros(id_livro: int, livro: Livro):
+    meu_livro = meus_livros.get(id_livro)
+
+    if not meu_livro:
         raise HTTPException(status_code=404, detail="Esse livro não foi encontrado!")
     else:
-        if nome_livro:
-            livro["nome_livro"] = nome_livro
-        if autor_livro:
-            livro["autor_livro"] = autor_livro
-        if ano_livro:
-            livro["ano_livro"] = ano_livro
+        meu_livro[id_livro] = livro.dict()
 
-        return {"message": "As informações do seu livro foram atualizadas com sucesso!"}
+    return {"message": "As informações do seu livro foram atualizadas com sucesso!"}
 
+
+# DELETE - Deletar um livro
 @app.delete("/deletar/{id_livro}")
 def delete_livro(id_livro: int):
-    if id_livro not in meus_livros:
-        raise HTTPException(status_code=404, detail="Esse livro não foi encontrado!")
-    else:
-        del meus_livros[id_livro]
 
-        return {"message": "Seu livro foi deletado com sucesso!"}
+    if id_livro not in meus_livros:
+        raise HTTPException(status_code=404,detail="Esse livro não foi encontrado!")
+
+    del meus_livros[id_livro]
+
+    return {"message": "Seu livro foi deletado com sucesso!"}
