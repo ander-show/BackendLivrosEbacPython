@@ -68,11 +68,27 @@ def hello_world():
 
 # GET - Consultar todos os livros
 @app.get("/livros")
-def get_livros(credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
+def get_livros(page: int = 1, limit: int = 10, credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
+    if page < 1 or limit < 1:
+        raise HTTPException(status_code=400, detail="Página e limite devem ser maiores que zero.")
+
     if not meus_livros:
-        return {"message": "Não existe nenhum livro!"}
-    else:
-        return {"livros": meus_livros}
+        raise HTTPException(status_code=404, detail="Nenhum livro encontrado.")
+
+    start = (page - 1) * limit
+    end = start + limit
+
+    livros_paginados = [
+        {"id": id_livro, "nome_livro": livro_data["nome_livro"], "autor_livro": livro_data["autor_livro"], "ano_livro": livro_data["ano_livro"]}
+        for id_livro, livro_data in list(meus_livros.items())[start:end]
+    ]
+
+    return {
+        "page": page,
+        "limit": limit,
+        "total": len(meus_livros),
+        "livros": livros_paginados
+    }
 
 
 # POST - Adicionar um livro
@@ -95,14 +111,14 @@ def put_livros(id_livro: int, livro: Livro, credentials: HTTPBasicCredentials = 
     if not meu_livro:
         raise HTTPException(status_code=404, detail="Esse livro não foi encontrado!")
     else:
-        meu_livro[id_livro] = livro.dict()
+        meus_livros[id_livro] = livro.dict()
 
     return {"message": "As informações do seu livro foram atualizadas com sucesso!"}
 
 
 # DELETE - Deletar um livro
 @app.delete("/deletar/{id_livro}")
-def delete_livro(id_livro: int):
+def delete_livro(id_livro: int, credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
 
     if id_livro not in meus_livros:
         raise HTTPException(status_code=404,detail="Esse livro não foi encontrado!")
