@@ -20,9 +20,13 @@
 # Query strings
 
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 from typing import Optional
+import secrets
+import os
+
 
 app = FastAPI(
     title="API de Livros",
@@ -34,6 +38,11 @@ app = FastAPI(
        }
 )
 
+MEU_USUARIO = "admin"
+MINHA_SENHA = "admin"
+
+security = HTTPBasic()
+
 meus_livros = {}
 
 # Modelo dos livros
@@ -42,13 +51,24 @@ class Livro(BaseModel):
     autor_livro: str
     ano_livro: int
 
+def autenticar_meu_usuario(credentials: HTTPBasicCredentials = Depends(security)):
+    is_username_correct = secrets.compare_digest(credentials.username, MEU_USUARIO)
+    is_password_correct = secrets.compare_digest(credentials.password, MINHA_SENHA)
+
+    if not (is_username_correct and is_password_correct):
+        raise HTTPException(
+            status_code=401,
+            detail="Usuário ou senha incorretos",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+
 @app.get("/")
-def hello_worlde():
+def hello_world():
     return {"Hello": "World!"}
 
 # GET - Consultar todos os livros
 @app.get("/livros")
-def get_livros():
+def get_livros(credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
     if not meus_livros:
         return {"message": "Não existe nenhum livro!"}
     else:
@@ -57,7 +77,7 @@ def get_livros():
 
 # POST - Adicionar um livro
 @app.post("/adiciona")
-def post_livros(id_livro: int, livro: Livro):
+def post_livros(id_livro: int, livro: Livro, credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
 
     if id_livro in meus_livros:
         raise HTTPException(status_code=400, detail="Esse livro já existe, meu parceiro!")
@@ -69,7 +89,7 @@ def post_livros(id_livro: int, livro: Livro):
 
 # PUT - Atualizar um livro
 @app.put("/atualiza/{id_livro}")
-def put_livros(id_livro: int, livro: Livro):
+def put_livros(id_livro: int, livro: Livro, credentials: HTTPBasicCredentials = Depends(autenticar_meu_usuario)):
     meu_livro = meus_livros.get(id_livro)
 
     if not meu_livro:
